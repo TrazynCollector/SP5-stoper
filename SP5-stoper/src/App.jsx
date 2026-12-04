@@ -1,122 +1,150 @@
-import { useState } from 'react'
+import { useState,useEffect } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
-import './App.css'
+import "bootstrap/dist/css/bootstrap.min.css";
+
+const STORAGE_KEY = "stopwatch";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [seconds, setSeconds] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    if (saved) {
+      const data = JSON.parse(saved);
+      console.log(
+        `Przywrócono: ${data.seconds} s, okrążeń: ${data.laps.length}`
+      );
+      return data.seconds;
+    }
+
+    return 0;
+  });
+  const [laps, setLaps] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? JSON.parse(saved).laps : [];
+  });
+
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    let interval;
+
+    if (running) {
+      interval = setInterval(() => {
+        setSeconds((prev) => prev + 1);
+      }, 1000);
+    }
+
+    return () => clearInterval(interval);
+  }, [running]);
+
+  const saveData = (newSeconds, newLaps) => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        seconds: newSeconds,
+        laps: newLaps,
+      })
+    );
+  };
+
+  const start = () => {
+    setRunning(true);
+  };
+
+  const stop = () => {
+    setRunning(false);
+    saveData(seconds, laps);
+    console.log("Zapisano stoper");
+  };
+
+  const addLap = () => {
+    const newLaps = [...laps, seconds];
+
+    setLaps(newLaps);
+    saveData(seconds, newLaps);
+    console.log("Zapisano okrążenie");
+  };
+
+  const reset = () => {
+    setRunning(false);
+    setSeconds(0);
+    setLaps([]);
+
+    saveData(0, []);
+    console.log("Zresetowano stoper");
+  };
+
+  const clearMemory = () => {
+    localStorage.removeItem(STORAGE_KEY);
+
+    setRunning(false);
+    setSeconds(0);
+    setLaps([]);
+
+    console.log("Pamięć wyczyszczona");
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="container mt-4">
+      <div className="card p-3" style={{ maxWidth: "500px" }}>
+        <h2 className="h5">Stoper</h2>
+
+        <h1 className="display-5">
+          {seconds} <small className="fs-4">s</small>
+        </h1>
+
+        <div className="btn-group mb-3">
+          <button
+            className="btn btn-success"
+            onClick={start}
+            disabled={running}
+          >
+            Start
+          </button>
+
+          <button
+            className="btn btn-danger"
+            onClick={stop}
+            disabled={!running}
+          >
+            Stop
+          </button>
+
+          <button className="btn btn-secondary" onClick={reset}>
+            Reset
+          </button>
+
+          <button
+            className="btn btn-info text-white"
+            onClick={addLap}
+            disabled={!running}
+          >
+            Okrążenie
+          </button>
         </div>
+
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+          <button
+            className="btn btn-outline-danger btn-sm"
+            onClick={clearMemory}
+          >
+            Wyczyść pamięć
+          </button>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <div className="mt-3">
+          {laps.map((lap, index) => (
+            <div className="form-control mb-2" key={index}>
+              {index + 1}. {lap} s
+            </div>
+          ))}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default App;
+
